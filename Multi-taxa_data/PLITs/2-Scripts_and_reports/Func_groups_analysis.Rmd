@@ -402,7 +402,7 @@ func_ndms_ggplot <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
   scale_y_continuous(limits = c(-0.5,.6))+
   annotate("text", x=-1.45, y=-0.45, 
            label=bquote(atop(Stress == .(round(func_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.921")),
+                             'Non-metric fit,'~ R^2~"= 0.972")),
            size=3, hjust=0) #add goodness of fit to plot
 
 
@@ -426,7 +426,7 @@ func_ndms_ggplot<- ggplot(nmds_df, aes(NMDS1, NMDS2))+
         legend.text = element_text(size=10))+
     annotate("text", x=Inf, y=-Inf, hjust = 1, vjust = -0.5,
            label=bquote(atop(Stress == .(round(func_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.993")),
+                             'Non-metric fit,'~ R^2~"= 0.972")),
            size=3) #add goodness of fit to plot
 
 func_ndms_ggplot
