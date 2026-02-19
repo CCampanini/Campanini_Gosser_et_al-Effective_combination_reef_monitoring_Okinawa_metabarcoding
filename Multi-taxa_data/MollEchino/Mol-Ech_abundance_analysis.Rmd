@@ -897,7 +897,7 @@ mol_ech_ndms <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
         legend.text = element_text(size=10))+
     annotate("text", x=-Inf, y=Inf, hjust = -0.1, vjust = 1.1,
            label=bquote(atop(Stress == .(round(inv_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.993")),
+                             'Non-metric fit,'~ R^2~"= 0.968")),
            size=3) #add goodness of fit to plot
 
 mol_ech_ndms
