@@ -256,7 +256,7 @@ Ok2 <- psmelt(Okrel)
 
 ggplot(Ok2, aes(x = Sample, y = Abundance, fill = Phylum)) +
   geom_bar(stat = "identity") +
-  paletteer:: scale_fill_paletteer_d("ggthemes::Tableau_20") +  # Using viridis color palette
+  scale_fill_manual(values = c(c("#4E79A7FF", "#A0CBE8FF", "#F28E2BFF", "#FFBE7DFF", "#59A14FFF", "#8CD17DFF", "#B6992DFF", "#F1CE63FF", "#499894FF", "#86BCB6FF", "#E15759FF", "#FF9D9AFF", "#556B2F","#A2CD5A", "#D37295FF", "#FABFD2FF", "#B07AA1FF", "#D4A6C8FF", "#9D7660FF", "#D7B5A6FF"))) + # ggthemes - Tableau_20 with greys replace
   labs(x = "Sample", y = "Abundance", fill = "Phylum") + 
   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 ```
@@ -272,7 +272,7 @@ esv_counts <- Ok2 %>%
 # Create the bar plot
 ggplot(esv_counts, aes(x = reorder(Phylum, -ESV_Count), y = ESV_Count, fill = Phylum)) +
   geom_bar(stat = "identity") +
-  paletteer:: scale_fill_paletteer_d("ggthemes::Tableau_20") +  
+  scale_fill_manual(values = c(c("#4E79A7FF", "#A0CBE8FF", "#F28E2BFF", "#FFBE7DFF", "#59A14FFF", "#8CD17DFF", "#B6992DFF", "#F1CE63FF", "#499894FF", "#86BCB6FF", "#E15759FF", "#FF9D9AFF", "#556B2F","#A2CD5A", "#D37295FF", "#FABFD2FF", "#B07AA1FF", "#D4A6C8FF", "#9D7660FF", "#D7B5A6FF"))) + # ggthemes - Tableau_20 with greys replaced
   labs(x = "Phylum", y = "Count of ESVs", title = "Count of ESVs within Phyla") +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
@@ -298,7 +298,7 @@ esv_counts_per_sample <- esv_counts_per_sample %>% # add column for sample
 # Bar chart for ESV counts per sample and phylum
 ggplot(esv_counts_per_sample, aes(x = Location, y = ESV_Count, fill = Phylum)) +
   geom_bar(stat = "identity", position = "stack") +
-  paletteer:: scale_fill_paletteer_d("ggthemes::Tableau_20") +
+  scale_fill_manual(values = c(c("#4E79A7FF", "#A0CBE8FF", "#F28E2BFF", "#FFBE7DFF", "#59A14FFF", "#8CD17DFF", "#B6992DFF", "#F1CE63FF", "#499894FF", "#86BCB6FF", "#E15759FF", "#FF9D9AFF", "#556B2F","#A2CD5A", "#D37295FF", "#FABFD2FF", "#B07AA1FF", "#D4A6C8FF", "#9D7660FF", "#D7B5A6FF"))) + # ggthemes - Tableau_20 with greys replaced
   labs(x = "Sample", y = "Count of Unique ESVs", fill = "Phylum", 
        title = "Unique ESVs per Sample and Phylum") +
   theme_classic() +
@@ -335,7 +335,7 @@ esv_counts_per_site$Location<-ordered(esv_counts_per_site$Location,levels=c("Hiz
 # Bar chart with samples sorted by impact
 unique_ESVs_site_bar <- ggplot(esv_counts_per_site, aes(x = Location, y = ESV_Count, fill = Phylum)) +
   geom_bar(stat = "identity", position = "stack") +
-  paletteer:: scale_fill_paletteer_d("ggthemes::Tableau_20") +
+  scale_fill_manual(values = c(c("#4E79A7FF", "#A0CBE8FF", "#F28E2BFF", "#FFBE7DFF", "#59A14FFF", "#8CD17DFF", "#B6992DFF", "#F1CE63FF", "#499894FF", "#86BCB6FF", "#E15759FF", "#FF9D9AFF", "#556B2F","#A2CD5A", "#D37295FF", "#FABFD2FF", "#B07AA1FF", "#D4A6C8FF", "#9D7660FF", "#D7B5A6FF"))) + # ggthemes - Tableau_20 with greys replaced
   labs(y = "Count of Unique ESVs",fill = "Phylum") +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
@@ -354,8 +354,8 @@ levels(esv_counts_per_site$impact )
 unique_ESVs_site_bar <- ggplot(esv_counts_per_site, aes(x = Location, y = ESV_Count, fill = Phylum)) +
   geom_bar(stat = "identity", position = "stack") +
   facet_grid( ~ impact, scales = "free")+
-  paletteer:: scale_fill_paletteer_d("ggthemes::Tableau_20") +
-  labs(y = "Count of Unique ESVs",fill = "Phylum", x= "Site") +
+  scale_fill_manual(values = c(c("#4E79A7FF", "#A0CBE8FF", "#F28E2BFF", "#FFBE7DFF", "#59A14FFF", "#8CD17DFF", "#B6992DFF", "#F1CE63FF", "#499894FF", "#86BCB6FF", "#E15759FF", "#FF9D9AFF", "#556B2F","#A2CD5A", "#D37295FF", "#FABFD2FF", "#B07AA1FF", "#D4A6C8FF", "#9D7660FF", "#D7B5A6FF"))) + # ggthemes - Tableau_20 with greys replaced
+  labs(y = "Count of ESVs",fill = "Phylum", x= "Site") +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 12),
         strip.text = element_text(
@@ -420,7 +420,7 @@ edna_phylo_tree <- edna_phylo_tree +  geom_cladelab(data = filtered_Ok_tree_df, 
                       offset = 22, 
                       extend = 0.3,
                       offset.text = 1, 
-                      barcolor = c("#FF9D9AFF","#BAB0ACFF","#4E79A7FF","#B07AA1FF","#499894FF","#E15759FF","#F28E2BFF", "#8CD17DFF","#A0CBE8FF", "#59A14FFF","#79706EFF", "#D37295FF", "#D4A6C8FF","#86BCB6FF", "#9D7660FF", "#D7B5A6FF",  "#B6992DFF", "#FABFD2FF", "#FFBE7DFF", "#F1CE63FF" ))
+                      barcolor = c("#FF9D9AFF","#A2CD5A","#4E79A7FF","#B07AA1FF","#499894FF","#E15759FF","#F28E2BFF", "#8CD17DFF","#A0CBE8FF", "#59A14FFF","#556B2F", "#D37295FF", "#D4A6C8FF","#86BCB6FF", "#9D7660FF", "#D7B5A6FF",  "#B6992DFF", "#FABFD2FF", "#FFBE7DFF", "#F1CE63FF" ))
 
 edna_phylo_tree
 ```
