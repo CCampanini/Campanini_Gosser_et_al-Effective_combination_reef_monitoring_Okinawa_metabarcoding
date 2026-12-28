@@ -1,18 +1,20 @@
 ---
 title: "Data analysis of mollusks and echinoderms abundance"
 author: "Claudia Campanini"
-date: '2022-06-21'
+date: "`r Sys.Date()`"
 output: 
   html_document: 
-    toc: yes
+    toc: true
+    toc_float: true
     number_sections: yes
+    code_folding: show
 editor_options: 
   markdown: 
     wrap: 72
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE,   tidy = "styler")
 ```
 
 # INTRODUCTION
@@ -387,7 +389,11 @@ Export plot
 
 ```{r, eval= F}
 ggsave("mol-ech_abundance_barplot.tiff", 
-       units = "in", width = 7, height = 6, dpi = 300, compression = 'lzw',
+       units = "in", width = 7, height = 8, dpi = 300, compression = 'lzw',
+       path = here ("Multi-taxa_data","MollEchino","Output"))
+
+ggsave("mol-ech_abundance_barplot.png", 
+       units = "in", width = 7, height = 8, dpi = 300,
        path = here ("Multi-taxa_data","MollEchino","Output"))
 ```
 
@@ -728,7 +734,7 @@ openxlsx::write.xlsx(list("inv_mat_primer" = inv_mat_primer,
 ```{r}
 ##metaMDS (isoMDS with random start, reduced  stress)----
 set.seed(69) #random number to start
-inv_nmds_br=metaMDS(inv_mat,distance = "bray",k=2) #Bray-Curtis resemblance matrix;k=2 means 2 dimensional
+inv_nmds_br=metaMDS(inv_mat,distance = "bray", k=2) #Bray-Curtis resemblance matrix;k=2 means 2 dimensional
 ```
 
 ## Evaluate the nMDS mapping based on the stress and goodness of fit
@@ -776,7 +782,6 @@ str(inv_ndms_scores)  #look at the data
 NMDS1 <- inv_nmds_br$points[,1] ##also found using: > scores(faMDS)
 NMDS2 <- inv_nmds_br$points[,2]
 nmds_df<-cbind(ind_df, NMDS1, NMDS2)
-
 ```
 
 nMDS plot with `ggplot()` with stress value
@@ -814,11 +819,17 @@ inv_ndms_ggplot <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
   scale_shape_manual(labels = c("Deep", "Shallow"),values = c(16,17))+
   scale_x_continuous(limits = c(-1.2,1))+
   scale_y_continuous(limits = c(-1.2,1))+
-  annotate("text", x=-1.20, y=0.97, 
-           label=bquote(atop('Non-metric fit,'~ R^2~"= 0.968",
-                             Stress == .(round(inv_nmds_br$stress,3)),
-                             )),
-           size=3, hjust=0)
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(inv_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.968)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
 
 inv_ndms_ggplot
 ```
@@ -845,11 +856,17 @@ ggplot(nmds_df, aes(NMDS1, NMDS2))+
         legend.text = element_text(size=10))+
   scale_x_continuous(limits = c(-1.2,1))+
   scale_y_continuous(limits = c(-1.2,1.15))+
-  annotate("text", x=-1.20, y=0.97, 
-           label=bquote(atop('Non-metric fit,'~ R^2~"= 0.968",
-                             Stress == .(round(inv_nmds_br$stress,3)),
-                             )),
-           size=3, hjust=0) #add goodness of fit to plot
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(inv_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.968)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
 ```
 
 ```{r}
@@ -870,11 +887,17 @@ ggplot(nmds_df, aes(NMDS1, NMDS2))+
         legend.text = element_text(size=10))+
   scale_x_continuous(limits = c(-1.2,1))+
   scale_y_continuous(limits = c(-1.2,1.15))+
-  annotate("text", x=-1.20, y=0.97, 
-           label=bquote(atop('Non-metric fit,'~ R^2~"= 0.968",
-                             Stress == .(round(inv_nmds_br$stress,3)),
-                             )),
-           size=3, hjust=0) #add goodness of fit to plot
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(inv_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.968)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
 ```
 
 ```{r}
@@ -895,10 +918,17 @@ mol_ech_ndms <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
   theme(plot.title = element_text(size=14, face="bold",hjust=.5),
         legend.title = element_text(color = "black", size = 12),
         legend.text = element_text(size=10))+
-    annotate("text", x=-Inf, y=Inf, hjust = -0.1, vjust = 1.1,
-           label=bquote(atop(Stress == .(round(inv_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.968")),
-           size=3) #add goodness of fit to plot
+  annotate(
+    "text",
+    x = -Inf, y = -Inf,
+    hjust = -0.3, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(inv_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.968)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
 
 mol_ech_ndms
 ```
@@ -919,8 +949,9 @@ ggsave("inv_ndms_ggplot.png",
 ## Figure 4
 
 ```{r}
-fig4 <- cowplot::  ggdraw() +
-  draw_plot(mol_ech_abundance_pressure_barplot, x = 0, y = 0, width = .4, height = 1) +
+library(cowplot)
+fig4 <- cowplot::ggdraw() +
+  cowplot::draw_plot(mol_ech_abundance_pressure_barplot, x = 0, y = 0, width = .4, height = 1) +
   draw_plot(mol_ech_ndms, x = .4, y = 0, width = 0.6, height = 1) +
   draw_plot_label(label = c("a)", "b)"), size = 14,
                   x = c(0, 0.4), y = c(1, 1))
@@ -939,6 +970,70 @@ ggsave("fig4.png",
        plot = fig4,
        units ="in", width = 11, height = 5, dpi = 600,
        path = here ("Multi-taxa_data","MollEchino","Output"))
+```
+
+nMDS colored by pressure
+
+```{r}
+nmds_inv_pressure_color <- ggplot(nmds_df, aes(NMDS1, NMDS2)) +
+  
+  geom_point(
+    aes(shape = Depth, color = Pressure),
+    size = 3,
+    alpha = 0.8
+  ) +
+  
+  ggrepel::geom_text_repel(
+    aes(label = site, color = Pressure),
+    size = 3.5,
+    fontface = "bold",
+    max.overlaps = Inf,
+    show.legend = FALSE
+  ) +
+  
+  scale_color_manual(values = c("#009F81", "#FFB331", "#9F1111")) +
+  scale_shape_manual(values = c(16, 17)) +
+  
+  labs(
+    x = "NMDS1",
+    y = "NMDS2",
+    color = "Pressure",
+    shape = "Depth"
+  ) +
+  
+  theme_classic() +
+  theme(
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 10)
+  ) +
+  
+  annotate(
+    "text",
+    x = -Inf, y = -Inf,
+    hjust = -0.3, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(inv_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.968)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
+
+nmds_inv_pressure_color
+```
+
+Export nmds_inv_pressure_color
+
+```{r, eval = F}
+ggsave("nmds_inv_pressure_color.tiff", 
+       plot = nmds_inv_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300, compression = 'lzw',
+       path = here("Multi-taxa_data","MollEchino","Output"))
+
+ggsave("nmds_inv_pressure_color.png", 
+       plot = nmds_inv_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300,
+       path = here("Multi-taxa_data","MollEchino","Output"))
 ```
 
 # MANTEL TEST
@@ -966,7 +1061,20 @@ Correlation between straight-line geographic distance and dissimilarity in speci
 
 ```{r}
 set.seed(69)
-mantel(Dist_km, inv_bray)
+inv_mantel <- mantel(Dist_km, inv_bray)
+
+inv_mantel
+
+# Extract Mantel statistics
+mantel_r <- round(inv_mantel$statistic, 3)
+mantel_p <- inv_mantel$signif
+
+# Format label
+# Format label
+mantel_label <- paste0(
+  "Mantel R = ", mantel_r,
+  "\np-value = ", format.pval(mantel_p, digits = 3, eps = 0.001)
+)
 ```
 
 Plot
@@ -979,8 +1087,17 @@ ggplot(inv_matrix_dist) +
   labs(x = "Distance (km)", 
        y = "Dissimilarity (Bray-Curtis)") +
   geom_smooth( aes(x,y), method = "glm") +
+      annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = mantel_label,
+    hjust = 1.1, vjust = 1.5,
+    size = 4
+  ) +
   theme_classic()
 ```
+
+Export mantel plot
 ```{r, eval=F}
 ggsave("inv_dissimil_distance.tiff", 
        units="in", width=6, height=4, dpi=300, compression = 'lzw',
@@ -1100,9 +1217,10 @@ similarities (Clarke 1993).*
 ## SIMPER PER SITE:
 
 ```{r}
+set.seed(69) #random number to start
 inv_sim=simper(inv_mat,
                group=ind_df$site,
-               permutations = 9999) #Distinguish categories which caused the differences in relative cover among sites
+               permutations = 999) #Distinguish categories which caused the differences in relative cover among sites
 inv_sim
 summary(inv_sim, ordered=T, digits=3) #check which categories were the main driver of difference among sites
 ```
@@ -1110,6 +1228,7 @@ summary(inv_sim, ordered=T, digits=3) #check which categories were the main driv
 ## SIMPER PER DEPTH:
 
 ```{r}
+set.seed(69) #random number to start
 inv_sim_depth = simper(inv_mat,
                      group = ind_df$depth) #Distinguish categories which caused the differences in relative cover among sites
 inv_sim_depth
@@ -1119,9 +1238,10 @@ summary(inv_sim_depth, ordered=T, digits=3) #check which categories were the mai
 ## SIMPER per anthropogenic pressure exposure
 
 ```{r}
+set.seed(69) #random number to start
 inv_sim_pres = simper(inv_mat, 
                     group=ind_df$pressure,
-                    permutations= 9999) #Distinguish categories which caused the differences in relative cover among sites
+                    permutations= 999) #Distinguish categories which caused the differences in relative cover among sites
 inv_sim_pres
 summary(inv_sim_pres, ordered=T, digits=3) #check which categories were the main driver of difference among sites
 ```
