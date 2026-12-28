@@ -1,0 +1,56 @@
+"Phylum","Class","Order","Family","Genus","Species","Taxonomic_level","Taxon","ESVs","Low_shallow","Low_deep","Medium_shallow","Medium_deep","High_shallow","High_deep","Total_reads"
+"Mollusca","Bivalvia","Ostreida","Ostreidae","Dendostrea","Genus_Dendostrea","Species","Dendostrea Genus_Dendostrea",1,0,0,0,0,1,0,10
+"Mollusca","Bivalvia","Ostreida","Ostreidae","Family_Ostreidae","Family_Ostreidae","Species","Family_Ostreidae Family_Ostreidae",1,0,0,0,0,1,0,20
+"Mollusca","Bivalvia","Venerida","Veneridae","Lioconcha","Lioconcha annettae","Species","Lioconcha Lioconcha annettae",1,0,1,0,0,0,0,8
+"Mollusca","Bivalvia","Ostreida","Ostreidae","Saccostrea","Saccostrea mordax","Species","Saccostrea Saccostrea mordax",2,0,0,0,0,2,0,26
+"Mollusca","Gastropoda","Nudibranchia","Actinocyclidae","Actinocyclus <gastropods>","Actinocyclus <gastropods> Actinocyclus verrucosus","Species","Actinocyclus <gastropods> Actinocyclus <gastropods> Actinocyclus verrucosus",1,0,1,0,0,1,0,15
+"Mollusca","Gastropoda","Aplysiida","Aplysiidae","Aplysia","Genus_Aplysia","Species","Aplysia Genus_Aplysia",4,0,2,1,0,0,1,43
+"Mollusca","Gastropoda","Littorinimorpha","Caecidae","Caecum","Caecum japonicum","Species","Caecum Caecum japonicum",3,0,0,2,0,1,0,2146
+"Mollusca","Gastropoda","Class_Gastropoda","Class_Gastropoda","Class_Gastropoda","Class_Gastropoda","Species","Class_Gastropoda Class_Gastropoda",13,2,2,3,1,3,0,1436
+"Mollusca","Gastropoda","Neogastropoda","Muricidae","Drupella","Drupella fragum","Species","Drupella Drupella fragum",1,0,0,0,0,1,0,19
+"Mollusca","Gastropoda","Trochida","Trochidae","Eurytrochus","Eurytrochus cognatus","Species","Eurytrochus Eurytrochus cognatus",1,0,0,0,0,1,0,12
+"Mollusca","Gastropoda","Cephalaspidea","Haminoeidae","Family_Haminoeidae","Family_Haminoeidae","Species","Family_Haminoeidae Family_Haminoeidae",2,1,0,0,0,0,1,87
+"Mollusca","Gastropoda","Trochida","Trochidae","Family_Trochidae","Family_Trochidae","Species","Family_Trochidae Family_Trochidae",3,3,0,0,0,1,0,45
+"Mollusca","Gastropoda","Nudibranchia","Gymnodorididae","Gymnodoris","Genus_Gymnodoris","Species","Gymnodoris Genus_Gymnodoris",1,0,0,0,0,0,1,1639
+"Mollusca","Gastropoda","Lepetellida","Haliotidae","Haliotis","Haliotis asinina","Species","Haliotis Haliotis asinina",1,0,0,1,0,0,0,9
+"Mollusca","Gastropoda","Cephalaspidea","Haminoeidae","Haminoeidae sp. Otherid C TRO-2019","Genus_Haminoeidae sp. Otherid C TRO-2019","Species","Haminoeidae sp. Otherid C TRO-2019 Genus_Haminoeidae sp. Otherid C TRO-2019",3,2,0,0,0,3,0,54
+"Mollusca","Gastropoda","Nudibranchia","Hexabranchidae","Hexabranchus","Hexabranchus sanguineus","Species","Hexabranchus Hexabranchus sanguineus",1,0,1,0,0,0,0,10
+"Mollusca","Gastropoda","Cephalaspidea","Aglajidae","Odontoglaja","Odontoglaja guamensis","Species","Odontoglaja Odontoglaja guamensis",2,0,1,0,0,1,0,45
+"Mollusca","Gastropoda","Cephalaspidea","Order_Cephalaspidea","Order_Cephalaspidea","Order_Cephalaspidea","Species","Order_Cephalaspidea Order_Cephalaspidea",2,0,0,0,0,2,0,32
+"Mollusca","Gastropoda","Nudibranchia","Order_Nudibranchia","Order_Nudibranchia","Order_Nudibranchia","Species","Order_Nudibranchia Order_Nudibranchia",2,0,0,1,0,0,1,16
+"Mollusca","Gastropoda","Cephalaspidea","Smaragdinellidae","Phanerophthalmus","Phanerophthalmus lentigines","Species","Phanerophthalmus Phanerophthalmus lentigines",2,0,0,1,0,1,0,19
+"Mollusca","Gastropoda","Nudibranchia","Trinchesiidae","Phestilla","Genus_Phestilla","Species","Phestilla Genus_Phestilla",1,0,0,0,0,1,0,16
+"Mollusca","Gastropoda","Pleurobranchida","Pleurobranchidae","Pleurobranchus","Genus_Pleurobranchus","Species","Pleurobranchus Genus_Pleurobranchus",2,0,1,0,0,1,0,23
+"Mollusca","Gastropoda","Pleurobranchida","Pleurobranchidae","Pleurobranchus","Pleurobranchus mamillatus","Species","Pleurobranchus Pleurobranchus mamillatus",1,0,0,0,1,0,0,8
+"Mollusca","Gastropoda","Nudibranchia","Polyceridae","Plocamopherus","Genus_Plocamopherus","Species","Plocamopherus Genus_Plocamopherus",1,0,1,0,0,0,0,14
+"Mollusca","Gastropoda","Trochida","Trochidae","Pseudostomatella","Pseudostomatella decolorata","Species","Pseudostomatella Pseudostomatella decolorata",1,1,0,0,0,0,0,5212
+"Mollusca","Gastropoda","Nudibranchia","Discodorididae","Sclerodoris","Genus_Sclerodoris","Species","Sclerodoris Genus_Sclerodoris",1,0,1,0,0,0,0,9
+"Mollusca","Gastropoda","Neogastropoda","Columbellidae","Seminella","Genus_Seminella","Species","Seminella Genus_Seminella",1,0,0,0,0,1,0,85
+"Mollusca","Gastropoda","Littorinimorpha","Strombidae","Strombus","Genus_Strombus","Species","Strombus Genus_Strombus",1,0,1,0,0,0,0,9
+"Mollusca","Gastropoda","Nudibranchia","Discodorididae","Thordisa","Thordisa aff. albomacula clade A SD-2020","Species","Thordisa Thordisa aff. albomacula clade A SD-2020",1,0,0,0,1,0,0,66
+"Mollusca","Gastropoda","Neogastropoda","Nassariidae","Tritia","Genus_Tritia","Species","Tritia Genus_Tritia",1,0,0,0,0,0,1,34
+"Mollusca","Gastropoda","Trochida","Trochidae","Trochus","Genus_Trochus","Species","Trochus Genus_Trochus",1,0,0,1,0,0,0,11
+"Mollusca","Gastropoda","Trochida","Turbinidae","Turbo","Genus_Turbo","Species","Turbo Genus_Turbo",2,1,0,0,0,4,0,80
+"Echinodermata","Asteroidea","Valvatida","Asterinidae","Aquilonastra","Genus_Aquilonastra","Species","Aquilonastra Genus_Aquilonastra",1,0,0,0,0,0,1,17
+"Echinodermata","Asteroidea","Spinulosida","Echinasteridae","Echinaster","Echinaster callosus","Species","Echinaster Echinaster callosus",1,0,0,2,0,0,0,25
+"Echinodermata","Ophiuroidea","Amphilepidida","Amphiuridae","Amphiura","Amphiura microsoma","Species","Amphiura Amphiura microsoma",1,0,1,0,0,0,0,13
+"Echinodermata","Ophiuroidea","Class_Ophiuroidea","Class_Ophiuroidea","Class_Ophiuroidea","Class_Ophiuroidea","Species","Class_Ophiuroidea Class_Ophiuroidea",1,0,0,0,0,1,0,8
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiotrichidae","Macrophiothrix","Genus_Macrophiothrix","Species","Macrophiothrix Genus_Macrophiothrix",1,0,1,0,0,0,0,9
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiotrichidae","Macrophiothrix","Macrophiothrix propinqua","Species","Macrophiothrix Macrophiothrix propinqua",3,0,0,0,1,2,0,879
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiodermatidae","Ophiarachna","Ophiarachna incrassata","Species","Ophiarachna Ophiarachna incrassata",2,0,0,0,1,1,0,31
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiocomidae","Ophiocoma","Ophiocoma erinaceus","Species","Ophiocoma Ophiocoma erinaceus",4,0,1,0,0,2,0,72
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiocomidae","Ophiomastix","Ophiomastix annulosa","Species","Ophiomastix Ophiomastix annulosa",1,0,0,0,1,0,0,8
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophiocomidae","Ophiomastix","Ophiomastix stenozonula","Species","Ophiomastix Ophiomastix stenozonula",1,0,1,0,0,0,0,9
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophionereidae","Ophionereis","Ophionereis hexactis","Species","Ophionereis Ophionereis hexactis",1,0,0,0,0,1,0,11
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophionereidae","Ophionereis","Ophionereis porrecta","Species","Ophionereis Ophionereis porrecta",1,0,0,0,0,1,0,26
+"Echinodermata","Ophiuroidea","Amphilepidida","Ophionereidae","Ophionereis","Ophionereis variegata","Species","Ophionereis Ophionereis variegata",1,0,0,0,0,1,1,31
+"Echinodermata","Echinoidea","Clypeasteroida","Clypeasteridae","Clypeaster","Genus_Clypeaster","Species","Clypeaster Genus_Clypeaster",1,0,0,1,0,0,0,415
+"Echinodermata","Echinoidea","Diadematoida","Diadematidae","Echinothrix","Echinothrix calamaris","Species","Echinothrix Echinothrix calamaris",1,1,0,0,0,0,0,11
+"Echinodermata","Echinoidea","Camarodonta","Echinometridae","Family_Echinometridae","Family_Echinometridae","Species","Family_Echinometridae Family_Echinometridae",2,0,0,1,0,2,0,57
+"Echinodermata","Echinoidea","Camarodonta","Strongylocentrotidae","Hemicentrotus","Hemicentrotus pulcherrimus","Species","Hemicentrotus Hemicentrotus pulcherrimus",1,0,0,0,1,0,0,955
+"Echinodermata","Echinoidea","Temnopleuroida","Temnopleuridae","Mespilia","Mespilia globulus","Species","Mespilia Mespilia globulus",1,1,0,0,0,0,0,606
+"Echinodermata","Holothuroidea","Class_Holothuroidea","Class_Holothuroidea","Class_Holothuroidea","Class_Holothuroidea","Species","Class_Holothuroidea Class_Holothuroidea",1,0,0,0,0,0,1,8
+"Echinodermata","Holothuroidea","Dendrochirotida","Cucumariidae","Colochirus","Colochirus sp_1_GP","Species","Colochirus Colochirus sp_1_GP",1,0,0,1,2,0,0,28
+"Echinodermata","Holothuroidea","Dendrochirotida","Order_Dendrochirotida","Order_Dendrochirotida","Order_Dendrochirotida","Species","Order_Dendrochirotida Order_Dendrochirotida",1,0,0,1,0,0,0,23
+"Echinodermata","Holothuroidea","Dendrochirotida","Cucumariidae","Plesiocolochirus","Plesiocolochirus challengeri","Species","Plesiocolochirus Plesiocolochirus challengeri",1,0,0,1,0,0,0,10
+"Echinodermata","Holothuroidea","Apodida","Chiridotidae","Taeniogyrus","Taeniogyrus sp. HT2021","Species","Taeniogyrus Taeniogyrus sp. HT2021",1,1,1,0,0,1,0,24
