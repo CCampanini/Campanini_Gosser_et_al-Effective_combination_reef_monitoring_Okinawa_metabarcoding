@@ -1,18 +1,20 @@
 ---
 title: "Relative cover analysis"
 author: "Claudia Campanini"
-date: 
+date: "`r Sys.Date()`"
 output: 
   html_document: 
-    toc: yes
+    toc: true
+    toc_float: true
     number_sections: yes
+    code_folding: show
 editor_options: 
   markdown: 
     wrap: 72
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE,   tidy = "styler")
 ```
 
 Load some basic libraries
@@ -156,6 +158,13 @@ library(ggh4x) # needed for nested faceting
 relcov_stacked <- ggplot(mean_rel_cov_df, 
        aes(fill = Category, y = Mean_rel_cov, x = Depth, label = Mean_rel_cov)) + 
   geom_bar(position = "fill", stat = "identity", alpha = .8, color = "black") +
+  geom_text(
+  aes(label = ifelse(Category == "hard_coral" & Mean_rel_cov > 0.05,
+                     round(100*Mean_rel_cov, 1), "")),
+  position = position_fill(vjust = 0.5),
+  color = "black",
+  size = 2.6
+)+
   facet_nested(~ Pressure + Site, scales = "free_x", space = "free_x") +  # Nested facet with brackets
   theme_classic() +
   labs(x = "Depth",
@@ -175,12 +184,12 @@ relcov_stacked
 ```{r, eval= F}
 ggsave("relcov_stacked.tiff", 
        plot = relcov_stacked, 
-       units ="in", width = 5, height = 4, dpi = 300, compression = 'lzw',
+       units ="in", width = 6.2, height = 4, dpi = 300, compression = 'lzw',
        path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
 
 ggsave("relcov_stacked.png",
        plot = relcov_stacked, 
-       units ="in", width = 5, height = 4, dpi = 300,
+       units ="in", width = 6.2, height = 4, dpi = 300,
        path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
 ```
 
@@ -419,7 +428,7 @@ openxlsx::write.xlsx(list("cov_mat_primer" = cov_mat_primer,
 ```{r}
 ##metaMDS (isoMDS with random start, reduced  stress)----
 set.seed(69) #random number to start
-cov_nmds_br=metaMDS(cov_mat,distance = "bray",k=2) #Bray-Curtis resemblance matrix;k=2 means 2 dimensional
+cov_nmds_br=metaMDS(cov_mat,distance = "bray", k=2) #Bray-Curtis resemblance matrix;k=2 means 2 dimensional
 ```
 
 ## Evaluate the nMDS mapping based on the stress and goodness of fit
@@ -491,25 +500,31 @@ pal12 <- c("#000000","#004949","#009292","#ffb6db",
 
 library(ggnewscale) #necessary for new_scale_color 
 
-ggplot(nmds_df, aes(NMDS1, NMDS2))+
-  geom_point(data=nmds_df, aes(NMDS1, NMDS2, color=Site, shape=Depth),size=2.5)+##separates overlapping points
-  scale_color_manual(values= pal12)+
-  guides(color= guide_legend(order=1, title = "Site", ncol =2))+
+ggplot(nmds_df, aes(NMDS1, NMDS2)) +
+  geom_point(data=nmds_df, 
+             aes(NMDS1, NMDS2, color=Site, shape=Depth),
+             size=2.5) +##separates overlapping points
+  scale_color_manual(values= pal12) +
+  guides(color= guide_legend(order=1, title = "Site", ncol =2)) +
   new_scale_color() +
-  geom_mark_ellipse(aes(fill=Pressure, color=Pressure), expand = 0, alpha=0.2)+ # https://luisdva.github.io/rstats/Grouping-points/
-  scale_color_manual(values= c("#009F81","#FFB331","#9F1111"))+
-  scale_fill_manual(values= c("#009F81","#FFB331","#9F1111"))+
-  theme_classic()+
-  ggtitle("nMDS of relative benthic cover")+
-  theme(plot.title = element_text(size=14, face="bold",hjust=.5),
+  geom_mark_ellipse(aes(fill=Pressure, color=Pressure), 
+                    expand = 0, alpha=0.2) + # https://luisdva.github.io/rstats/Grouping-points/
+  scale_color_manual(values= c("#009F81","#FFB331","#9F1111")) +
+  scale_fill_manual(values= c("#009F81","#FFB331","#9F1111")) +
+  theme_classic() +
+  ggtitle("nMDS of relative benthic cover") +
+  theme(plot.title = element_text(size=14, face="bold", hjust=.5),
         legend.title = element_text(color = "black", size = 12),
-        legend.text = element_text(size=10))+
-  scale_x_continuous(limits = c(-.8,1.8))+
-  scale_y_continuous(limits = c(-.7,.9))+
+        legend.text = element_text(size=10)) +
+  scale_x_continuous(limits = c(-.8,1.8)) +
+  scale_y_continuous(limits = c(-.7,.9)) +
   annotate("text", x=1.5, y=-0.6, 
-           label=bquote(atop(Stress == .(round(cov_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.993")),
-           size=3) #add goodness of fit to plot
+    label = paste0(
+      "atop(Stress == ", round(cov_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.993)"
+    ), #add goodness of fit to plot
+        parse = TRUE,
+           size=3) 
 
 rm(pal12)
 ```
@@ -530,13 +545,21 @@ ndms_relcov_pressure <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
   theme(plot.title = element_text(size=14, face="bold",hjust=.5),
         legend.title = element_text(color = "black", size = 12),
         legend.text = element_text(size=10))+
-    annotate("text", x=Inf, y=-Inf, hjust = 1, vjust = -0.5,
-           label=bquote(atop(Stress == .(round(cov_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.993")),
-           size=3) #add goodness of fit to plot
+annotate(
+  "text",
+  x = Inf, y = -Inf,
+  hjust = 1, vjust = -0.5,
+  label = paste0(
+    "atop(Stress == ", round(cov_nmds_br$stress, 3),
+    ", 'Non-metric fit,' ~ R^2 == 0.993)"
+  ),
+  parse = TRUE,
+  size = 3
+)
 
 ndms_relcov_pressure
 ```
+Export ndms_relcov_pressure
 
 ```{r, eval = F}
 ggsave("ndms_relcov_pressure.tiff", 
@@ -553,7 +576,8 @@ ggsave("ndms_relcov_pressure.png",
 ## Figure 2 output
 
 ```{r}
-fig2 <- cowplot::  ggdraw() +
+library(cowplot)
+fig2 <- cowplot:: ggdraw() +
   draw_plot(relcov_stacked, x = 0, y = 0, width = .5, height = 1) +
   draw_plot(ndms_relcov_pressure, x = .5, y = 0, width = 0.5, height = 1) +
   draw_plot_label(label = c("a)", "b)"), size = 14,
@@ -571,6 +595,70 @@ ggsave("fig2.tiff",
 ggsave("fig2.png", 
        plot = fig2,
        units ="in", width = 11, height = 5, dpi = 600,
+       path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
+```
+
+nMDS colored by pressure
+
+```{r}
+nmds_relcov_pressure_color <- ggplot(nmds_df, aes(NMDS1, NMDS2)) +
+  
+  geom_point(
+    aes(shape = Depth, color = Pressure),
+    size = 3,
+    alpha = 0.8
+  ) +
+  
+  ggrepel::geom_text_repel(
+    aes(label = Site, color = Pressure),
+    size = 3.5,
+    fontface = "bold",
+    max.overlaps = Inf,
+    show.legend = FALSE
+  ) +
+  
+  scale_color_manual(values = c("#009F81", "#FFB331", "#9F1111")) +
+  scale_shape_manual(values = c(16, 17)) +
+  
+  labs(
+    x = "NMDS1",
+    y = "NMDS2",
+    color = "Pressure",
+    shape = "Depth"
+  ) +
+  
+  theme_classic() +
+  theme(
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 10)
+  ) +
+  
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(cov_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.993)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
+
+nmds_relcov_pressure_color
+```
+
+Export ndms_relcov_pressure_color
+
+```{r, eval = F}
+ggsave("nmds_relcov_pressure_color.tiff", 
+       plot = nmds_relcov_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300, compression = 'lzw',
+       path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
+
+ggsave("nmds_relcov_pressure_color.png", 
+       plot = nmds_relcov_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300,
        path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
 ```
 
@@ -598,8 +686,21 @@ Correlation between straight-line geographic distance and dissimilarity in speci
 
 ```{r}
 set.seed(69)
-mantel(Dist_km, cov_bray)
+cov_mantel<- mantel(Dist_km, cov_bray)
+cov_mantel
+
+# Extract Mantel statistics
+mantel_r <- round(cov_mantel$statistic, 3)
+mantel_p <- cov_mantel$signif
+
+# Format label
+# Format label
+mantel_label <- paste0(
+  "Mantel R = ", mantel_r,
+  "\np-value = ", format.pval(mantel_p, digits = 3, eps = 0.001)
+)
 ```
+
 Plot
 ```{r}
 cov_matrix_dist <- data.frame(x = melt(as.matrix(Dist_km))$value, 
@@ -610,6 +711,13 @@ ggplot(cov_matrix_dist) +
   labs(x = "Distance (km)", 
        y = "Dissimilarity (Bray-Curtis)") +
   geom_smooth( aes(x,y), method = "glm") +
+    annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = mantel_label,
+    hjust = 1.1, vjust = 1.5,
+    size = 4
+  ) +
   theme_classic()
 ```
 
@@ -836,7 +944,7 @@ similarities (Clarke 1993).*
 ## SIMPER per site
 
 ```{r}
-
+set.seed(69) #random number to start
 cov_mat_simper <- cov_mat[, colnames(cov_mat) != "unknown"] #remove "unknown" category from the matrix
 
 relcov_sim=simper(cov_mat_simper, group=ind_df$Site) #Distinguish categories which caused the differences in relative cover among sites
@@ -848,6 +956,7 @@ summary(relcov_sim) #check which categories were the main driver of difference a
 ## SIMPER per depth
 
 ```{r}
+set.seed(69) #random number to start
 relcov_sim_depth=simper(cov_mat_simper,group=ind_df$Depth) #Distinguish categories which caused the differences in relative cover among sites
 relcov_sim_depth
 summary(relcov_sim_depth, ordered=T, digits=3) #check which categories were the main driver of difference among sites
@@ -855,6 +964,7 @@ summary(relcov_sim_depth, ordered=T, digits=3) #check which categories were the 
 
 ## SIMPER per pressure exposure
 ```{r}
+set.seed(69) #random number to start
 relcov_sim_pres=simper(cov_mat_simper,group=ind_df$Pressure) #Distinguish categories which caused the differences in relative cover among sites
 relcov_sim_pres
 summary(relcov_sim_pres, ordered=T, digits=3) #check which categories were the main driver of difference among sites
