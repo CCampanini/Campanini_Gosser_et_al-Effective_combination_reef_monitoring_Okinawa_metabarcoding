@@ -1,18 +1,20 @@
 ---
 title: "Analysis by funtional group per depth within site"
 author: "Claudia Campanini"
-date: '2022-07-26'
+date: "`r Sys.Date()`"
 output: 
   html_document: 
-      toc: yes
-      number_sections: yes
+    toc: true
+    toc_float: true
+    number_sections: yes
+    code_folding: show
 editor_options: 
   markdown: 
     wrap: 72
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE,   tidy = "styler")
 ```
 
 Load libraries
@@ -400,11 +402,17 @@ func_ndms_ggplot <- ggplot(nmds_df, aes(NMDS1, NMDS2))+
         legend.text = element_text(size=10))+
   scale_x_continuous(limits = c(-1.5,0.8))+
   scale_y_continuous(limits = c(-0.5,.6))+
-  annotate("text", x=-1.45, y=-0.45, 
-           label=bquote(atop(Stress == .(round(func_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.972")),
-           size=3, hjust=0) #add goodness of fit to plot
-
+    annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(func_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.972)"
+    ),
+    parse = TRUE,
+    size = 3
+  ) #add goodness of fit to plot
 
 func_ndms_ggplot
 
@@ -424,14 +432,20 @@ func_ndms_ggplot<- ggplot(nmds_df, aes(NMDS1, NMDS2))+
   theme(plot.title = element_text(size=14, face="bold",hjust=.5),
         legend.title = element_text(color = "black", size = 12),
         legend.text = element_text(size=10))+
-    annotate("text", x=Inf, y=-Inf, hjust = 1, vjust = -0.5,
-           label=bquote(atop(Stress == .(round(func_nmds_br$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.972")),
-           size=3) #add goodness of fit to plot
+    annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(func_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.972)"
+    ),
+    parse = TRUE,
+    size = 3
+  ) #add goodness of fit to plot
 
 func_ndms_ggplot
 ```
-
 Save the plot 
 
 ```{r, eval = F}
@@ -451,7 +465,8 @@ ggsave("func_nmds.png",
 ## Figure 3
 
 ```{r}
-fig3 <- cowplot::  ggdraw() +
+library(cowplot)
+fig3 <- cowplot:: ggdraw() +
   draw_plot(hc_func_stacked, x = 0, y = 0, width = .6, height = 1) +
   draw_plot(func_ndms_ggplot, x = .6, y = 0, width = 0.4, height = 1) +
   draw_plot_label(label = c("a)", "b)"), size = 14,
@@ -459,7 +474,6 @@ fig3 <- cowplot::  ggdraw() +
 
 fig3
 ```
-
 Save the plot 
 
 ```{r, eval = F}
@@ -471,6 +485,69 @@ ggsave("fig3.tiff",
 ggsave("fig3.png", 
        plot = fig3,
        units ="in", width = 11, height = 5, dpi = 600,
+       path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
+```
+
+nMDS colored by pressure
+
+```{r}
+nmds_func_pressure_color <- ggplot(nmds_df, aes(NMDS1, NMDS2)) +
+  
+  geom_point(
+    aes(shape = Depth, color = Pressure),
+    size = 3,
+    alpha = 0.8
+  ) +
+  
+  ggrepel::geom_text_repel(
+    aes(label = Site, color = Pressure),
+    size = 3.5,
+    fontface = "bold",
+    max.overlaps = Inf,
+    show.legend = FALSE
+  ) +
+  
+  scale_color_manual(values = c("#009F81", "#FFB331", "#9F1111")) +
+  scale_shape_manual(values = c(16, 17)) +
+  
+  labs(
+    x = "NMDS1",
+    y = "NMDS2",
+    color = "Pressure",
+    shape = "Depth"
+  ) +
+  
+  theme_classic() +
+  theme(
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 10)
+  ) +
+  
+  annotate(
+    "text",
+    x = -Inf, y = -Inf,
+    hjust = -0.3, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(func_nmds_br$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.972)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
+
+nmds_func_pressure_color
+```
+Export ndms_relcov_pressure_color
+
+```{r, eval = F}
+ggsave("nmds_func_pressure_color.tiff", 
+       plot = nmds_func_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300, compression = 'lzw',
+       path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
+
+ggsave("nmds_func_pressure_color.png", 
+       plot = nmds_func_pressure_color,
+       units ="in", width = 7, height = 5, dpi = 300,
        path = here("Multi-taxa_data","PLITs","4-Visualization_outputs"))
 ```
 
@@ -500,7 +577,18 @@ Correlation between straight-line geographic distance and dissimilarity in speci
 
 ```{r}
 set.seed(69)
-mantel(Dist_km, func_bray)
+func_mantel <- mantel(Dist_km, func_bray)
+
+# Extract Mantel statistics
+mantel_r <- round(func_mantel$statistic, 3)
+mantel_p <- func_mantel$signif
+
+# Format label
+# Format label
+mantel_label <- paste0(
+  "Mantel R = ", mantel_r,
+  "\np-value = ", format.pval(mantel_p, digits = 3, eps = 0.001)
+)
 ```
 
 Plot
@@ -513,8 +601,17 @@ ggplot(func_matrix_dist) +
   labs(x = "Distance (km)", 
        y = "Dissimilarity (Bray-Curtis)") +
   geom_smooth( aes(x,y), method = "glm") +
+        annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = mantel_label,
+    hjust = 1.1, vjust = 1.5,
+    size = 4
+  ) +
   theme_classic()
 ```
+
+Export Mantel plot
 ```{r, eval=F}
 ggsave("func_dissimil_distance.tiff", 
        units="in", width=6, height=4, dpi=300, compression = 'lzw',
@@ -675,6 +772,7 @@ similarities (Clarke 1993).*
 ## SIMPER PER SITE:
 
 ```{r}
+set.seed(69) #random number to start
 func_sim_site=simper(func_mat,group=ind_df$Site) #Distinguish categories which caused the differences in relative cover among sites
 func_sim_site
 summary(func_sim_site) #check which categories were the main driver of difference among sites
@@ -683,6 +781,7 @@ summary(func_sim_site) #check which categories were the main driver of differenc
 ## SIMPER per depth
 
 ```{r}
+set.seed(69) #random number to start
 func_sim_depth=simper(func_mat,group=ind_df$Depth) #Distinguish categories which caused the differences in relative cover among sites
 func_sim_depth
 summary(func_sim_depth, ordered=T, digits=3) #check which categories were the main driver of difference among sites
@@ -690,6 +789,7 @@ summary(func_sim_depth, ordered=T, digits=3) #check which categories were the ma
 
 ## SIMPER per pressure exposure
 ```{r}
+set.seed(69) #random number to start
 func_sim_pres=simper(func_mat,group=ind_df$Pressure) #Distinguish categories which caused the differences in relative cover among sites
 func_sim_pres
 summary(func_sim_pres, ordered=T, digits=3) #check which categories were the main driver of difference among sites
