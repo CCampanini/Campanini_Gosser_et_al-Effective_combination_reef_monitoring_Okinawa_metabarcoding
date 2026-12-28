@@ -1,20 +1,49 @@
 ---
 title: "eDNA_data_analysis"
-author: "Claudia Campanini"
+author: "Claudia Campanini and Fabian Gösser"
 date: "`r Sys.Date()`"
-output: html_document
+output: 
+  html_document: 
+    toc: true
+    toc_float: true
+    number_sections: yes
+    code_folding: show
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE,   tidy = "styler")
 ```
-
 
 # Load libraries 
 
 ```{r eval = F}
-#if (!require("BiocManager", quietly = TRUE))
+# Install BiocManager if necessary
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
   install.packages("BiocManager")
+}
+
+# Use the Bioconductor release compatible with R 4.6
+BiocManager::install(version = "3.24", ask = FALSE)
+
+if (!require("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+BiocManager::install("S4Vectors")
+BiocManager::install("ggtree")
+
+
+# Update the conflicting packages
+BiocManager::install(
+  c("S4Vectors", "IRanges", "BiocGenerics", "phyloseq"),
+  ask = FALSE,
+  update = TRUE
+)
+
+BiocManager::install("ANCOMBC")
+devtools::install_github("FrederickHuangLin/ANCOMBC")
 
 #BiocManager::install("ggtree")
 
@@ -151,7 +180,7 @@ combined_counts_bar
 
 Export combined_counts bar plot
 
-```{r}
+```{r, eval = F}
 ggsave("combined_counts_bar.png", 
        plot = combined_counts_bar, 
        units ="in", width = 8, height = 6, dpi = 600,
@@ -216,13 +245,12 @@ for (i in 1:nrow(tax.clean)){if (tax.clean[i,2] == ""){
 
 tax_table(Ok) <- as.matrix(tax.clean)
 View(tax_table(Ok))
+plot_bar(Ok)
 ```
 
 ## Ridgeline plot of relative abundances
 
 ```{r Ridgeline plot of relative abundances}
-plot_bar(Ok)
-
 relative_abundance_distribution_ridge <- Ok %>% 
   psmelt() %>% 
   group_by(Sample) %>% 
@@ -240,7 +268,7 @@ relative_abundance_distribution_ridge
 
 Export combined_counts bar plot
 
-```{r}
+```{r, eval = F}
 ggsave("relative_abundance_distribution_ridge.png", 
        units ="in", width = 8, height = 6, dpi = 300,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
@@ -368,7 +396,7 @@ unique_ESVs_site_bar
 
 Export bar plot of counts of unique ESVs per sampling sit
 
-```{r}
+```{r, eval = F}
 ggsave("unique_ESVs_site_bar.png", 
        plot = unique_ESVs_site_bar,
        units ="in", width = 8, height = 6, dpi = 300,
@@ -376,7 +404,7 @@ ggsave("unique_ESVs_site_bar.png",
 ```
 
 
-# Hierarchical clustering tree based on taxonomic distances
+## Hierarchical clustering tree based on taxonomic distances
 
 Load the phylogenetic tree (.tre object)
 
@@ -386,7 +414,6 @@ Ok_tree <- ape::read.tree(file=here("Multi-taxa_data",
                           "eDNA","1-Input_data",
                           "eDNAOkinawaTreenew.tre"))
 ```
-
 Format data 
 
 ```{r extract the phylum names for labelling }
@@ -424,15 +451,434 @@ edna_phylo_tree <- edna_phylo_tree +  geom_cladelab(data = filtered_Ok_tree_df, 
 
 edna_phylo_tree
 ```
-
-
 Export phylogenetic tree
 
-```{r}
+```{r, eval = F}
 ggsave("edna_phylo_tree.png", 
        plot = edna_phylo_tree,
        units ="in", width = 9, height = 9, dpi = 600,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
+```
+
+## eDNA mollusks and echinoderms
+
+Define classes and factor orders
+
+```{r}
+classes <- c(
+  "Bivalvia",
+  "Gastropoda",
+  "Asteroidea",
+  "Ophiuroidea",
+  "Echinoidea",
+  "Holothuroidea"
+)
+
+pressure_order <- c("Low", "Medium", "High")
+depth_order <- c("deep", "shallow")
+```
+
+Extract read abundance per sample and class
+
+```{r}
+Ok_sub <- subset_taxa(Ok, Class %in% classes)
+
+read_by_sample <- psmelt(Ok_sub) %>%
+  group_by(Sample, Class) %>%
+  summarise(
+    class_reads = sum(Abundance),
+    .groups = "drop"
+  )
+
+# Total reads per sample, using the full phyloseq object
+
+total_reads <- tibble(
+  Sample = sample_names(Ok),
+  total_reads = as.numeric(sample_sums(Ok))
+)
+```
+
+
+```{r}
+# Sample metadata
+
+metadata <- data.frame(sample_data(Ok)) %>%
+  rownames_to_column("Sample")
+
+
+# Include samples with zero reads for a particular class
+
+plot_df <- expand_grid(
+  Sample = sample_names(Ok),
+  Class = classes
+) %>%
+  left_join(read_by_sample, by = c("Sample", "Class")) %>%
+  mutate(class_reads = replace_na(class_reads, 0)) %>%
+  left_join(total_reads, by = "Sample") %>%
+  left_join(metadata, by = "Sample") %>%
+  mutate(
+    relative_reads = class_reads / total_reads * 100,
+    Class = factor(Class, levels = classes),
+    impact = factor(
+      tools::toTitleCase(tolower(as.character(impact))),
+      levels = pressure_order
+    ),
+    depth = factor(
+      tolower(as.character(depth)),
+      levels = depth_order
+    )
+  )
+```
+
+Summarise relative read abundance
+
+```{r}
+sum_reads <- plot_df %>%
+  group_by(Class, impact, depth) %>%
+  summarise(
+    mean = mean(relative_reads, na.rm = TRUE),
+    sd = sd(relative_reads, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+```
+
+Calculate ESV richness per sample and class
+
+```{r}
+esv_by_sample <- psmelt(Ok_sub) %>%
+  filter(Abundance > 0) %>%
+  group_by(Sample, Class) %>%
+  summarise(
+    esv_richness = n_distinct(OTU),
+    .groups = "drop"
+  )
+
+
+# Include every sample x class combination, including zeros
+
+esv_df <- expand_grid(
+  Sample = sample_names(Ok),
+  Class = classes
+) %>%
+  left_join(esv_by_sample, by = c("Sample", "Class")) %>%
+  mutate(esv_richness = replace_na(esv_richness, 0)) %>%
+  left_join(metadata, by = "Sample") %>%
+  mutate(
+    Class = factor(Class, levels = classes),
+    impact = factor(
+      tools::toTitleCase(tolower(as.character(impact))),
+      levels = pressure_order
+    ),
+    depth = factor(
+      tolower(as.character(depth)),
+      levels = depth_order
+    )
+  )
+```
+
+Summarise ESV richness
+
+```{r}
+sum_esv <- esv_df %>%
+  group_by(Class, impact, depth) %>%
+  summarise(
+    mean = mean(esv_richness, na.rm = TRUE),
+    sd = sd(esv_richness, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+```
+
+Plot relative read abundance
+
+```{r}
+p_reads <- ggplot(
+  sum_reads,
+  aes(
+    x = depth,
+    y = mean,
+    fill = impact,
+    label = mean,
+    color = impact
+  )
+) +
+geom_bar(
+  aes(alpha = depth),
+  position = "dodge",
+  stat = "identity",
+  linewidth = 0.7
+) +
+geom_errorbar(
+  aes(ymin = mean, ymax = mean + sd),
+  width = .2,
+  linewidth = 0.7,
+  position = "dodge"
+) +
+  facet_grid(
+    Class ~ impact,
+    scales = "free",
+    switch = "y"
+  ) +
+  theme_classic() +
+  labs(
+    x = "Depth within pressure levels",
+    y = "Relative read abundance (%)"
+  ) +
+  scale_x_discrete(labels = c("Deep", "Shallow")) +
+  scale_fill_manual(
+    values = c(
+      Low = rgb(0.6, 0.8, 0.6),
+      Medium = rgb(1, 0.85, 0.4),
+      High = rgb(1, 0.6, 0.6)
+    )
+  ) +
+  scale_color_manual(
+    values = c(
+      Low = rgb(0.2, 0.3, 0.4),
+      Medium = rgb(0.99, 0.65, 0.04),
+      High = "#9F1111"
+    ),
+    guide = "none"
+  ) +
+  scale_alpha_manual(values = c(1, .6)) +
+  guides(
+    fill = "none",
+    alpha = "none"
+  ) +
+  theme(
+    axis.text = element_text(size = 10),
+    panel.grid.major.y = element_line(
+      color = "grey",
+      size = 0.5,
+      linetype = 2
+    ),
+    strip.placement = "outside"
+  )
+
+
+# Display read abundance plot
+
+p_reads
+```
+
+Plot ESV richness
+
+```{r}
+p_esv <- ggplot(
+  sum_esv,
+  aes(
+    x = depth,
+    y = mean,
+    fill = impact,
+    label = mean,
+    color = impact
+  )
+) +
+geom_bar(
+  aes(alpha = depth),
+  position = "dodge",
+  stat = "identity",
+  linewidth = 0.7
+) +
+geom_errorbar(
+  aes(ymin = mean, ymax = mean + sd),
+  width = .2,
+  linewidth = 0.7,
+  position = "dodge"
+) +
+  facet_grid(
+    Class ~ impact,
+    scales = "free",
+    switch = "y"
+  ) +
+  theme_classic() +
+  labs(
+    x = "Depth within pressure levels",
+    y = "Mean ESV richness per sample"
+  ) +
+  scale_x_discrete(labels = c("Deep", "Shallow")) +
+  scale_fill_manual(
+    values = c(
+      Low = rgb(0.6, 0.8, 0.6),
+      Medium = rgb(1, 0.85, 0.4),
+      High = rgb(1, 0.6, 0.6)
+    )
+  ) +
+  scale_color_manual(
+    values = c(
+      Low = rgb(0.2, 0.3, 0.4),
+      Medium = rgb(0.99, 0.65, 0.04),
+      High = "#9F1111"
+    ),
+    guide = "none"
+  ) +
+  scale_alpha_manual(values = c(1, .6)) +
+  guides(
+    fill = "none",
+    alpha = "none"
+  ) +
+  theme(
+    axis.text = element_text(size = 10),
+    panel.grid.major.y = element_line(
+      color = "grey",
+      size = 0.5,
+      linetype = 2
+    ),
+    strip.placement = "outside"
+  )
+
+
+# Display ESV richness plot
+
+p_esv
+```
+
+Export plots
+
+```{r, eval = F}
+ggsave(here("Multi-taxa_data",
+       "eDNA","4-Visualization_outputs",
+       "eDNA_relative_read_abundance.tiff"),
+  p_reads,
+  units = "in",
+  width = 4,
+  height = 6,
+  dpi = 300,
+  compression = "lzw"
+)
+
+ggsave(here("Multi-taxa_data",
+       "eDNA","4-Visualization_outputs",
+       "eDNA_ESV_richness.tiff"),
+  p_esv,
+  units = "in",
+  width = 4,
+  height = 6,
+  dpi = 300,
+  compression = "lzw"
+)
+```
+
+### Mollusks and echinoderms eDNA taxonomic assignments 
+
+Extract abundance data
+
+```{r}
+abund <- as.data.frame(otu_table(Ok_sub))
+
+if (taxa_are_rows(Ok_sub)) {
+  abund <- as.data.frame(t(otu_table(Ok_sub)))
+}
+
+abund <- abund %>%
+  rownames_to_column("Sample") %>%
+  pivot_longer(
+    -Sample,
+    names_to = "ESV",
+    values_to = "Abundance"
+  )
+```
+
+Sample metadata
+
+```{r}
+# Sample metadata
+metadata <- data.frame(sample_data(Ok_sub)) %>%
+  rownames_to_column("Sample") %>%
+  mutate(
+    impact = tools::toTitleCase(tolower(as.character(impact))),
+    depth = tolower(as.character(depth))
+  )
+```
+
+Generate table with taxonomic assignent per ESV
+
+```{r}
+# ESV taxonomy
+taxonomy <- as.data.frame(tax_table(Ok_sub)) %>%
+  rownames_to_column("ESV") %>%
+  mutate(
+    across(where(is.character), ~ na_if(.x, ""))
+  )
+
+# Add metadata and taxonomy
+esv_data <- abund %>%
+  left_join(metadata, by = "Sample") %>%
+  left_join(taxonomy, by = "ESV")
+
+# Determine lowest assigned taxonomic level
+esv_data <- esv_data %>%
+  mutate(
+    Taxonomic_level = case_when(
+      !is.na(Species) ~ "Species",
+      !is.na(Genus) ~ "Genus",
+      !is.na(Family) ~ "Family",
+      !is.na(Order) ~ "Order",
+      !is.na(Class) ~ "Class",
+      !is.na(Phylum) ~ "Phylum",
+      TRUE ~ "Unassigned"
+    )
+  )
+
+# Create a taxon identifier using its lowest available assignment
+esv_data <- esv_data %>%
+  mutate(
+    Taxon = case_when(
+      Taxonomic_level == "Species" ~ paste(Genus, Species, sep = " "),
+      Taxonomic_level == "Genus" ~ Genus,
+      Taxonomic_level == "Family" ~ Family,
+      Taxonomic_level == "Order" ~ Order,
+      Taxonomic_level == "Class" ~ Class,
+      Taxonomic_level == "Phylum" ~ Phylum,
+      TRUE ~ "Unassigned"
+    )
+  )
+
+class_order <- c(
+  "Bivalvia",
+  "Gastropoda",
+  "Asteroidea",
+  "Ophiuroidea",
+  "Echinoidea",
+  "Holothuroidea"
+)
+
+# Aggregate reads and detections by taxon
+taxon_table <- esv_data %>%
+  group_by(
+    Phylum, Class, Order, Family, Genus,
+    Species, Taxonomic_level, Taxon
+  ) %>%
+  summarise(
+    ESVs = n_distinct(ESV[Abundance > 0]),
+    Low_shallow = n_distinct(Sample[Abundance > 0 & impact == "Low" & depth == "shallow"]),
+    Low_deep = n_distinct(Sample[Abundance > 0 & impact == "Low" & depth == "deep"]),
+    Medium_shallow = n_distinct(Sample[Abundance > 0 & impact == "Medium" & depth == "shallow"]),
+    Medium_deep = n_distinct(Sample[Abundance > 0 & impact == "Medium" & depth == "deep"]),
+    High_shallow = n_distinct(Sample[Abundance > 0 & impact == "High" & depth == "shallow"]),
+    High_deep = n_distinct(Sample[Abundance > 0 & impact == "High" & depth == "deep"]),
+    Total_reads = sum(Abundance),
+    .groups = "drop"
+  ) %>%
+  arrange(Class, Taxonomic_level, Taxon)
+
+taxon_table <- taxon_table %>%
+  mutate(Class = factor(Class, levels = class_order)) %>%
+  arrange(Class, Taxonomic_level, Taxon)
+
+head(taxon_table)
+```
+
+```{r, eval = F, show = F}
+write.csv(
+  taxon_table,
+  here("Multi-taxa_data",
+       "eDNA","3-Clean_data",
+       "eDNA_mollusc_echinoderm_taxonomic_table.csv"),
+  row.names = FALSE,
+  na = ""
+)
 ```
 
 # ALPHA-DIVERSITY
@@ -448,6 +894,88 @@ richness <- specnumber(t(otu_table(Ok)))
 evenness <- H/log(richness)
 ```
 
+
+## Rarefaction curves to assess sequencing depth
+
+Retain seawater samples only (exclude controls)
+
+```{r}
+Ok_water <- subset_samples(
+  Ok,
+  !is.na(depth) &
+    tolower(as.character(depth)) %in% c("shallow", "deep")
+)
+
+# Remove samples with zero reads
+Ok_water <- prune_samples(sample_sums(Ok_water) > 0, Ok_water)
+```
+
+Prepare abundance matrix (samples in rows, ESVs in columns)
+
+```{r}
+otu_rare <- as(otu_table(Ok_water), "matrix")
+
+if (taxa_are_rows(Ok_water)) {
+  otu_rare <- t(otu_rare)
+}
+
+storage.mode(otu_rare) <- "integer"
+
+# Match metadata to abundance matrix
+
+meta_rare <- data.frame(sample_data(Ok_water))
+meta_rare <- meta_rare[rownames(otu_rare), , drop = FALSE]
+
+# Check number of samples and sequencing depth
+
+cat("Number of seawater samples:", nrow(otu_rare), "\n")
+
+summary(rowSums(otu_rare))
+
+table(meta_rare$depth)
+```
+
+**Rarefaction curves**
+
+```{r}
+# Define colours by impact level
+impact_cols <- c(
+  low = "#009F81",
+  medium = "#FFB331",
+  high = "#9F1111"
+)
+
+curve_cols <- impact_cols[as.character(meta_rare$impact)]
+
+vegan::rarecurve(
+  otu_rare,
+  step = 500,
+  sample = max(rowSums(otu_rare)),
+  label = FALSE,
+  col = curve_cols,
+  lwd = 1.2,
+  xlab = "Sequencing depth (reads)",
+  ylab = "Observed ESV richness",
+  main = "Rarefaction curves by sample"
+)
+```
+Export rarefaction curves plot
+
+```{r, eval = F}
+ggsave(here("Multi-taxa_data",
+       "eDNA","4-Visualization_outputs",
+       "eDNA_rarefaction_curves.tiff"),
+  p_reads,
+  units = "in",
+  width = 6,
+  height = 4,
+  dpi = 300,
+  compression = "lzw"
+)
+```
+
+## Box plots of alpha diversity 
+
 Create alpha  diversity data frame including environmental data
 
 ```{r Create alpha diversity data frame including environmental data}
@@ -457,8 +985,6 @@ head(alpha)
 
 alpha$Location<-ordered(alpha$Location,levels=c("Hizushi", "Sakubaru1", "Sakubaru2", "CapeZanpa", "Zatsun", "Yonama", "Mizugama","Sukuta", "Sunabe", "Awa", "GinowanPort1", "GinowanPort2"))
 ```
-
-## Box plots of alpha diversity 
 
 Boxplot of Shannon's diversity index based on Location
 
@@ -508,7 +1034,7 @@ plot_grid(plot.shan_loc + theme(legend.position = "none"), plot.rich_loc + theme
 
 Export box plot
 
-```{r}
+```{r, eval = F}
 ggsave("a_diversity_site_box.png", 
        units ="in", width = 8, height = 6, dpi = 300,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
@@ -535,14 +1061,12 @@ posthoc_richness_df <- bind_rows(posthoc_richness)
 print(posthoc_richness_df)
 ```
 
-
 ```{r}
 # Print results
 print(alpha$richness)
 print(kw_richness)
 print(posthoc_richness)
 ```
-
 Extract relevant statistics and export results
 
 ```{r}
@@ -567,7 +1091,48 @@ write.csv(df_div_stat, file = here("Multi-taxa_data",
                                    "Stat_test_adiversity_Ok.csv"))
 ```
 
+Kruskal-Wallis non-parametric test per location
 
+```{r}
+metrics <- c("richness", "shannon", "pielou")
+
+kw_results <- lapply(metrics, function(m) {
+  kw <- kruskal.test(alpha[[m]] ~ alpha$Location)
+  data.frame(Metric = m,
+             ChiSquare = unname(kw$statistic),
+             df = unname(kw$parameter),
+             P_Value = kw$p.value)
+}) |> bind_rows()
+
+# Optional: correct across the three metrics
+kw_results$P_adj <- p.adjust(kw_results$P_Value, method = "BH")
+kw_results
+```
+
+Post-hoc Dunn's test between Locations
+
+```{r}
+posthoc_results <- lapply(metrics, function(m) {
+  d <- dunn.test(alpha[[m]], alpha$Location, method = "bonferroni", kw = FALSE)
+  data.frame(Metric = m,
+             Comparison = d$comparisons,
+             Z = d$Z,
+             P_adj = d$P.adjusted)
+}) |> bind_rows()
+```
+
+```{r, eval = F, show = F}
+#export Kruskal-Wallis and Dunn's tests
+write.csv(kw_results, 
+          here("Multi-taxa_data","eDNA","3-Clean_data",
+          "Stat_test_adiversity_KW.csv"), 
+          row.names = FALSE)
+
+write.csv(posthoc_results,
+          here("Multi-taxa_data", "eDNA", "3-Clean_data", 
+               "Stat_test_adiversity_Dunn.csv"), 
+          row.names = FALSE)
+```
 
 ## Boxplots of alpha diversity by impact
 
@@ -607,7 +1172,7 @@ plot_grid(plot.shan_impact + theme(legend.position = "none"), plot.rich_impact +
 
 Export violin_rich_pressure violin plot
 
-```{r}
+```{r, eval = F}
 ggsave("a_diversity_impact_box.png", 
        units ="in", width = 8, height = 6, dpi = 300,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
@@ -628,7 +1193,6 @@ posthoc_richness_impact_df <- bind_rows(posthoc_richness_impact)
 # Print the dataframe
 print(posthoc_richness_impact_df)
 ```
-
 
 ```{r}
 # Print results
@@ -654,11 +1218,170 @@ df_div_stat_impact
 
 Export Stat_test_diversity_Ok_impact 
 
-```{r export Stat_test_diverity_Ok_impact.csv}
+```{r export Stat_test_diverity_Ok_impact.csv, evla = F}
 write.csv(df_div_stat, file = here("Multi-taxa_data",
                                    "eDNA",
                                    "3-Clean_data",
                                    "Stat_test_diversity_Ok_impact.csv"))
+```
+
+Kruskal-Wallis test
+
+```{r}
+metrics <- c("richness", "shannon", "pielou")
+
+## Kruskal-Wallis by impact
+kw_impact <- lapply(metrics, function(m) {
+  kw <- kruskal.test(alpha[[m]] ~ alpha$impact)
+  data.frame(Metric = m,
+             ChiSquare = unname(kw$statistic),
+             df = unname(kw$parameter),
+             P_Value = kw$p.value)
+}) |> bind_rows()
+
+kw_impact$P_adj <- p.adjust(kw_impact$P_Value, method = "BH")  # optional, across the 3 metrics
+kw_impact
+```
+
+Post-hoc Dunn's test among pressure level
+
+```{r}
+posthoc_impact <- lapply(metrics, function(m) {
+  d <- dunn.test(alpha[[m]], alpha$impact, method = "bonferroni", kw = FALSE)
+  data.frame(Metric = m,
+             Comparison = d$comparisons,
+             Z = d$Z,
+             P_adj = d$P.adjusted)
+}) |> bind_rows()
+posthoc_impact
+```
+
+```{r, eval = F, show = F}
+write.csv(kw_impact, 
+          file = here("Multi-taxa_data",
+                      "eDNA",
+                      "3-Clean_data",
+                      "Stat_test_diversity_Ok_impact_KW.csv"))
+
+write.csv(posthoc_impact, 
+          file = here("Multi-taxa_data",
+                      "eDNA",
+                      "3-Clean_data",
+                      "Stat_test_diversity_Ok_impact_Dunn.csv"))
+```
+
+## Violin plots of alpha diversity  
+
+Violin plots of alpha diversity by impact
+
+```{r Plot richness as violin plots based on impact}
+alpha$impact <- factor(alpha$impact, levels = c("low", "medium", "high"))
+
+violin_rich_pressure <- ggplot(alpha, aes(x = impact, y = richness, 
+                                   fill = impact,
+                                   color = impact)) +
+  geom_violin(alpha = 0.5, trim = F) +
+  geom_jitter(width = 0.2, height = 0, size = 2,  alpha = 0.6) +
+  ylab("Species Richness (#ESV)") +
+  scale_fill_manual(values = c(medium = "#FFB331",high = "#9F1111", low = "#009F81"))+
+  scale_color_manual(values= c(medium = "#FFB331",high = "#9F1111", low = "#009F81"))+
+  xlab("Pressure")+
+  theme_classic()+
+  theme(axis.text = element_text(size = 12),
+        axis.title = element_text(size = 15))+
+  guides(fill = "none",
+         color = "none")
+
+violin_rich_pressure
+```
+
+Export violin_rich_pressure violin plot
+
+```{r, eval = F}
+ggsave("violin_rich_pressure.png",
+       plot = violin_rich_pressure, 
+       units ="in", width = 8, height = 5, dpi = 300,
+       path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
+```
+
+Violin plots of alpha diversity by impact
+
+```{r Plot alpha diversity as violin plots based on impact}
+# Set pressure factor order
+alpha$impact <- factor(alpha$impact, levels = c("low", "medium", "high"))
+
+# Define colours
+impact_colors <- c(
+  low = "#009F81",
+  medium = "#FFB331",
+  high = "#9F1111"
+)
+
+# Common theme
+theme_impact <- theme_classic() +
+  theme(
+    axis.text = element_text(size = 12),
+    axis.title = element_text(size = 15),
+    legend.position = "none"
+  )
+
+# Shannon diversity
+violin.shan_impact <- ggplot(alpha, aes(x = impact, y = shannon, fill = impact, color = impact)) +
+  geom_violin(alpha = 0.5, trim = FALSE) +
+  geom_jitter(width = 0.2, height = 0, size = 2, alpha = 0.6) +
+  scale_fill_manual(values = impact_colors) +
+  scale_color_manual(values = impact_colors) +
+  ylab("Shannon index") +
+  xlab("Pressure level") +
+  theme_impact
+
+# Species richness
+violin.rich_impact <- ggplot(alpha, aes(x = impact, y = richness, fill = impact, color = impact)) +
+  geom_violin(alpha = 0.5, trim = FALSE) +
+  geom_jitter(width = 0.2, height = 0, size = 2, alpha = 0.6) +
+  scale_fill_manual(values = impact_colors) +
+  scale_color_manual(values = impact_colors) +
+  ylab("Species richness (#ESV)") +
+  xlab("Pressure level") +
+  theme_impact
+
+# Pielou's evenness
+violin.even_impact <- ggplot(alpha, aes(x = impact, y = pielou, fill = impact, color = impact)) +
+  geom_violin(alpha = 0.5, trim = FALSE) +
+  geom_jitter(width = 0.2, height = 0, size = 2, alpha = 0.6) +
+  scale_fill_manual(values = impact_colors) +
+  scale_color_manual(values = impact_colors) +
+  ylab("Pielou's evenness") +
+  xlab("Pressure level") +
+  theme_impact
+
+# Combine plots
+library(cowplot)
+
+combined_violin <- plot_grid(
+  violin.shan_impact,
+  violin.rich_impact,
+  violin.even_impact,
+  ncol = 3,
+  align = "hv",
+  axis = "tblr"
+)
+
+# Display
+combined_violin
+```
+
+```{r, eval = F, show = F}
+# Export Alpha diversity impact violin
+ggsave(here("Multi-taxa_data",
+       "eDNA","4-Visualization_outputs",
+  "alpha_diversity_impact_violin.png"),
+  plot = combined_violin,
+  width = 15,
+  height = 5.5,
+  units = "in",
+  dpi = 300
+)
 ```
 
 ## Testing for differences in the combination of depth and impact
@@ -668,6 +1391,7 @@ alpha$depth_impact <- interaction(alpha$depth, alpha$impact, sep = "_")
 ```
 
 Kruskal-Wallis test among depth_impact
+
 ```{r}
 # Test for overall differences
 kruskal_test <- kruskal.test(richness ~ depth_impact, data = alpha)
@@ -683,47 +1407,13 @@ dunn_result_df <- bind_rows(dunn_result)
 # Print the dataframe
 print(dunn_result_df)
 ```
-
-## Violin plots of alpha diversity  
-
-Violin plots of alpha diversity by impact
-
-```{r Plot alpha diversity as violin plots based on impact}
-alpha$impact <- factor(alpha$impact, levels = c("low", "medium", "high"))
-
-violin_rich_pressure <- ggplot(alpha, aes(x = impact, y = richness, 
-                                   fill = impact,
-                                   color = impact)) +
-  geom_violin(alpha = 0.5, trim = F, draw_quantiles = T) +
-  geom_jitter(width = 0.2, height = 0, size = 2,  alpha = 0.6) +
-  ylab("Species Richness (#ESV)") +
-  scale_fill_manual(values = c(medium = "#FFB331",high = "#9F1111", low = "#009F81"))+
-  scale_color_manual(values= c(medium = "#FFB331",high = "#9F1111", low = "#009F81"))+
-  xlab("Pressure")+
-  theme_classic()+
-  theme(axis.text = element_text(size = 12),
-        axis.title = element_text(size = 15))+
-  guides(fill = "none",
-         color = "none")
-
-violin_rich_pressure
-```
-Export violin_rich_pressure violin plot
-
-```{r}
-ggsave("violin_rich_pressure.png",
-       plot = violin_rich_pressure, 
-       units ="in", width = 8, height = 5, dpi = 300,
-       path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
-```
-
 Violin plots of alpha diversity by depth
 
 ```{r}
 violin_rich_pressure_depth <- ggplot(alpha, aes(x = depth, y = richness, 
                                          fill = impact,
                                          color = impact)) +
-  geom_violin(alpha = 0.5, trim = F, draw_quantiles = F) +
+  geom_violin(alpha = 0.5, trim = F) +
   geom_jitter(width = 0.2, height = 0, size = 2, alpha = 0.6) +
   facet_grid(~ impact)+
   ylab("Species Richness (#ESV)") +
@@ -741,14 +1431,51 @@ violin_rich_pressure_depth
 
 Export violin_rich_pressure_depth violin plot
 
-```{r}
+```{r, eval = F}
 ggsave("violin_rich_pressure.png",
        plot = violin_rich_pressure_depth, 
        units ="in", width = 8, height = 6, dpi = 600,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
 ```
 
-# Beta diversity
+## Spearman correlation Richness ~ Shannon and Eveness
+
+```{r}
+cor.test(alpha$richness, alpha$shannon, method = "spearman")
+cor.test(alpha$richness, alpha$pielou,  method = "spearman")
+```
+
+Within each pressure level
+
+```{r}
+cor_impact <- alpha |>
+  group_by(impact) |>
+  summarise(
+    n = n(),
+    rho_shannon = cor(richness, shannon, method = "spearman"),
+    p_shannon   = cor.test(richness, shannon, method = "spearman", exact = FALSE)$p.value,
+    rho_pielou  = cor(richness, pielou, method = "spearman"),
+    p_pielou    = cor.test(richness, pielou, method = "spearman", exact = FALSE)$p.value
+  )
+cor_impact$p_shannon_adj <- p.adjust(cor_impact$p_shannon, method = "holm")
+cor_impact$p_pielou_adj  <- p.adjust(cor_impact$p_pielou,  method = "holm")
+cor_impact
+```
+
+Site level: correlation of site means (one value per location)
+
+```{r}
+alpha_site <- alpha |>
+  group_by(Location) |>
+  summarise(richness = mean(richness),
+            shannon  = mean(shannon),
+            pielou   = mean(pielou))
+
+cor.test(alpha_site$richness, alpha_site$shannon, method = "spearman", exact = FALSE)
+cor.test(alpha_site$richness, alpha_site$pielou,  method = "spearman", exact = FALSE)
+```
+
+# BETA DIVERSITY
 
 Jaccard's Index (presence/absence)
 
@@ -830,15 +1557,24 @@ Ok_data.scores <- Ok_data.scores %>% rename(Depth = depth)
 NMDS plot
 
 ```{r plot.nmds}
+pal_fabian <- c("#8400CD","#00C2F9","#FFB2FD","#009F81","#FFC33B","#FF6E3A","#008DF9","#A40122","#E20134","#9F0162","#FF5AAF","#00FCCF")
+
 plot.nmds = ggplot(Ok_data.scores, aes(x = MDS1, y = MDS2)) +
   geom_point(size = 2.5, aes(shape = Pressure, colour = Site), alpha = 0.8) + 
   stat_ellipse(geom = "polygon", aes(fill = Pressure), alpha = 0.2) +
-  scale_color_manual(values = c("#8400CD","#00C2F9","#FFB2FD","#009F81","#FFC33B","#FF6E3A","#008DF9","#A40122","#E20134","#9F0162","#FF5AAF","#00FCCF")) +
+  scale_color_manual(values= pal_fabian)+
   scale_fill_manual(values = c(Low = "#009F81",Medium = "#FFB331",High = "#9F1111")) +
-  annotate("text", x=Inf, y=-Inf, hjust = 1, vjust = -0.5,
-           label=bquote(atop(Stress == .(round(Ok_nmds$stress,3)),
-                             'Non-metric fit,'~ R^2~"= 0.987")),
-           size=3)+
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(Ok_nmds$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.987)"
+    ),
+    parse = TRUE,
+    size = 3
+  )+
   labs(x = "NMDS1", colour = "Site", y = "NMDS2") +
   guides(color= guide_legend(order=1, title = "Site", ncol =1))+
   theme_classic()
@@ -854,6 +1590,70 @@ ggsave("edna_nmds.tiff",
 
 ggsave("edna_nmds.png", 
        units ="in", width = 8, height = 6, dpi = 300,
+       path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
+```
+
+nMDS colored by pressure
+
+```{r}
+nmds_edna_pressure_color <- ggplot(Ok_data.scores, aes(MDS1, MDS2)) +
+  
+  geom_point(
+    aes(shape = Depth, color = Pressure),
+    size = 3,
+    alpha = 0.8
+  ) +
+  
+  ggrepel::geom_text_repel(
+    aes(label = Site, color = Pressure),
+    size = 3.5,
+    fontface = "bold",
+    max.overlaps = Inf,
+    show.legend = FALSE
+  ) +
+  
+  scale_color_manual(values = c("#009F81", "#FFB331", "#9F1111")) +
+  scale_shape_manual(values = c(16, 17)) +
+  
+  labs(
+    x = "NMDS1",
+    y = "NMDS2",
+    color = "Pressure",
+    shape = "Depth"
+  ) +
+  
+  theme_classic() +
+  theme(
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 10)
+  ) +
+  
+  annotate(
+    "text",
+    x = Inf, y = -Inf,
+    hjust = 1, vjust = -0.5,
+    label = paste0(
+      "atop(Stress == ", round(Ok_nmds$stress, 3),
+      ", 'Non-metric fit,' ~ R^2 == 0.987)"
+    ),
+    parse = TRUE,
+    size = 3
+  )
+
+nmds_edna_pressure_color
+```
+
+Export nMDS  
+
+```{r Export nMDS colored by impact, eval = F}
+ggsave("nmds_edna_pressure_color.tiff", 
+       plot = nmds_edna_pressure_color, 
+       units ="in", width = 7, height = 5, dpi = 300, compression = 'lzw',
+       path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
+
+ggsave("nmds_edna_pressure_color.png", 
+       plot = nmds_edna_pressure_color, 
+       units ="in", width = 7, height = 5, dpi = 300,
        path = here::here("Multi-taxa_data","eDNA","4-Visualization_outputs"))
 ```
 
@@ -874,7 +1674,7 @@ Okinawa_env_primer <- t(Okinawa_env_primer)
 ```
 
 ### Export each data frame to separate sheets in same Excel file
-```{r}
+```{r, eval = F}
 openxlsx::write.xlsx(list("edna_mat_primer" = edna_primer,
                             "ind_df_primer" = Okinawa_env_primer),
                        file = here("Multi-taxa_data",
@@ -887,6 +1687,7 @@ openxlsx::write.xlsx(list("edna_mat_primer" = edna_primer,
 ## PERMDISP
 
 PERMDISP BY LOCATION
+
 ```{r PERMDISP location}
 betad.Ok <- betadisper(Ok.jac, Okinawa_env$Location)
 permutest(betad.Ok)
@@ -1002,11 +1803,13 @@ plot(Ok_rda)
 ```
 
 ```{r}
+set.seed(69)
 db.res.axis <- anova.cca(Ok_rda, by = "axis") 
 db.res.axis
 ```
 
 ```{r}
+set.seed(69)
 db.res.var <- anova.cca(Ok_rda, by = "term") 
 db.res.var
 ```
@@ -1018,6 +1821,7 @@ db_r_quadr
 
 
 ```{r}
+set.seed(69)
 anova(Ok_rda, by = "term")
 ```
 
@@ -1178,7 +1982,7 @@ pie_charts[[12]]
 
 Export pie charts per location in folder}
 
-```{r export pie charts per location in folder}
+```{r export pie charts per location in folder, eval = F}
 # Create a folder named "piecharts" if it doesn't exist
 if (!dir.exists(here("Multi-taxa_data","eDNA", "4-Visualization_outputs","piecharts_site"))) {
   dir.create(here("Multi-taxa_data","eDNA", "4-Visualization_outputs","piecharts_site"))}
@@ -1255,10 +2059,19 @@ esv_venn_extracted <- euler(c("Low" = 281,
 
 esv_impact_venn <- plot(esv_venn_extracted,
                         quantities = list(type = "counts"),
-                        fill = c(low = "#009F81", medium = "#FFB331",high = "#9F1111"),alpha = 0.5,
-                        edges = list(col = "white",
-                                     alpha = 0,
-                                     lex = 2))
+                        fills = list(
+                          fill = c(
+                            "#009F81",
+                            "#FFB331",
+                            "#9F1111"),
+                          alpha = 0.5
+                          ),
+                        edges = list(
+                          col = "white",
+                          alpha = 0,
+                          lex = 2
+  )
+)
 
 esv_impact_venn
 ```
@@ -1295,9 +2108,20 @@ Load required package for ANCOM-BC2
 ```{r Load required package for ANCOM-BC2, eval = F}
 #If needed, install BiocManager and ANCOMBC (by changing chunk settings to eval = T)
 
-if (!require("BiocManager", quietly = TRUE))
+# Install BiocManager if necessary
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
   install.packages("BiocManager")
-BiocManager::install(version = "3.21")
+}
+
+# Use the Bioconductor release compatible with R 4.6
+BiocManager::install(version = "3.24", ask = FALSE)
+
+# Update the conflicting packages
+BiocManager::install(
+  c("S4Vectors", "IRanges", "BiocGenerics", "phyloseq"),
+  ask = FALSE,
+  update = TRUE
+)
 
 BiocManager::install("ANCOMBC")
 
@@ -1306,6 +2130,12 @@ devtools::install_github("FrederickHuangLin/ANCOMBC")
 if (!requireNamespace("BiocManager", quietly=TRUE))
     install.packages("BiocManager")
 BiocManager::install("ANCOMBC")
+
+library(phyloseq)
+
+packageVersion("S4Vectors")
+packageVersion("phyloseq")
+BiocManager::version()
 ```
 
 Run ANCOM-BC2
@@ -1432,6 +2262,12 @@ df_ancom_impact_taxon_mod <- df_ancom_impact_taxon %>%
                               comparison == "Impact\nmedium_vs_high"~ "Pressure \n Medium vs High"))
                          
 bar_ancom_impact <- "NULL"
+
+df_ancom_impact_taxon_mod$taxon <- 
+  factor(df_ancom_impact_taxon_mod$taxon,
+         levels = rev(sort(unique(df_ancom_impact_taxon_mod$taxon))))
+
+
 bar_ancom_impact <- df_ancom_impact_taxon_mod %>%
   ggplot(aes(x = taxon, y = W_statistics)) +
   geom_col(aes(fill = factor(ifelse(W_statistics > 0, "Positive", "Negative"))),linewidth = 5) +
@@ -1441,11 +2277,11 @@ bar_ancom_impact <- df_ancom_impact_taxon_mod %>%
             vjust = 0.7, color = "black", size = 8, position = position_dodge(width = 0.5)) +
   theme_classic() +  
   theme(legend.position = "none",
-        axis.text.x = element_text(size = 12),  # Adjusts the size of x-axis labels
-        axis.text.y = element_text(size = 12),  # Adjusts the size of y-axis labels
-        axis.title.x = element_text(size = 14), # Adjusts the size of x-axis title
-        axis.title.y = element_text(size = 14),
-        strip.text.x = element_text(size = 12)) + # Adjusts the size of y-axis title) 
+        axis.text.x = element_text(size = 18),  # Adjusts the size of x-axis labels
+        axis.text.y = element_text(size = 18),  # Adjusts the size of y-axis labels
+        axis.title.x = element_text(size = 18), # Adjusts the size of x-axis title
+        axis.title.y = element_text(size = 18),
+        strip.text.x = element_text(size = 18)) + # Adjusts the size of y-axis title) 
   coord_flip() +
   scale_fill_manual(values = c("Positive" = "#009F81", "Negative" = "#9F1111"))
 
@@ -1454,15 +2290,15 @@ bar_ancom_impact
 
 Export ANCOM-BC2 plot 
 
-```{r Export ANCOM-BC2 plot }
+```{r Export ANCOM-BC2 plot, eval = F}
 ggsave("ANCOM-BC2_period_esv.tiff",
        plot = bar_ancom_impact, 
-       units="in", width=16, height=12, dpi=300, compression = 'lzw',
+       units="in", width=16, height=10, dpi=300, compression = 'lzw',
        path = here ("Multi-taxa_data","eDNA","4-Visualization_outputs"))
 
 ggsave("ANCOM-BC2_period_esv.png",
        plot = bar_ancom_impact, 
-       units="in", width=16, height=12, dpi=300,
+       units="in", width=16, height=10, dpi=300,
        path = here ("Multi-taxa_data","eDNA","4-Visualization_outputs"))
 ```
 
@@ -1484,6 +2320,7 @@ res_dunn_esv = out_esv$res_dunn
 res_trend_esv = out_esv$res_trend
 pseudo_sens_esv = out_esv$pseudo_sens_tab
 ```
+
 Remove genera having no significant p-values among comparisons
 
 ```{r Remove genera having no significant p-values among comparisons}
@@ -1496,7 +2333,7 @@ res_pair_impact_esv <- filter(res_pair_esv,any_true_impact_esv)
 
 Data formatting for boxplot of W（log fold change divided by standard error）
 
-```{r Data formatting for boxplot of W（log fold change divided by standard error）}
+```{r Data formatting for boxplot of W}
 PG_mediumvslow_esv <- data.frame(res_pair_impact_esv$W_impactmedium,
                                  res_pair_impact_esv$q_impactmedium,
                                  row.names = res_pair_impact_esv$taxon)  %>%
@@ -1578,7 +2415,7 @@ bar_ancom_impact_esv_family
 
 Export ANCOM-BC2 plot of families
 
-```{r Export ANCOM-BC2 plot families}
+```{r Export ANCOM-BC2 plot families, eval = F}
 ggsave("ANCOM-BC2_period_Family.tiff",
        plot = bar_ancom_impact_esv_family, 
        units="in", width=10, height=8, dpi=300, compression = 'lzw',
@@ -1592,7 +2429,7 @@ ggsave("ANCOM-BC2_period_Family.png",
 
 ## Extract and export ESV list with higher significance (***)
 
-```{r}
+```{r, eval = F}
 ESV_higher_ANCOM_BC2 <- subset(df_ancom_impact_taxon_esv,
                                df_ancom_impact_taxon_esv$star == "***")
 
@@ -1603,9 +2440,10 @@ writexl::write_xlsx(ESV_higher_ANCOM_BC2,
                                  "ESV_higher_ANCOM_BC2.xlsx"))
 ```
 
-# Spatial mantel with restricted null model considering spatial autocorrelation 
+# Spatial Mantel test with restricted null model considering spatial autocorrelation 
 
 Load required libraries
+
 ```{r Load required libraries for mantel}
 library(fields)
 library(reshape2)
@@ -1617,8 +2455,12 @@ library(spdep)
 Load coordinates of location and create a distance matrix
 
 ```{r Load coordinates of location }
-Ok_dist <- read.csv(file=here("Multi-taxa_data","eDNA","1-Input_data","Ok_dist.csv"), row.names=1)
-head(Ok_dist)
+Ok_dist <- read.csv(file=here("Multi-taxa_data",
+                              "eDNA",
+                              "1-Input_data",
+                              "Ok_dist_67.csv"),
+                    row.names=1)
+head(Ok_dist) # rdist.earth needs lon first, lat second
 
 #create distance matrix
 Dist.km <- as.dist(rdist.earth(Ok_dist, miles=F))
@@ -1629,7 +2471,9 @@ Run Mantel test to test correlation between straight-line geographic distance an
 ```{r Run Mantel test}
 #correlation between straight-line geographic distance and dissimilarity in species composition
 set.seed(69)
-mantel(Dist.km, Ok.jac) 
+edna_mantel <- mantel(Dist.km, Ok.jac)
+edna_mantel
+str(edna_mantel)
 ## Prepare data for graphic
 matrix.dist <- data.frame(x = melt(as.matrix(Dist.km))$value, 
                           y = melt(as.matrix(Ok.jac))$value)
@@ -1637,11 +2481,31 @@ matrix.dist <- data.frame(x = melt(as.matrix(Dist.km))$value,
 Plot Dissimilarity (Jaccard) against distance in km
 
 ```{r}
+# Extract Mantel statistics
+mantel_r <- round(edna_mantel$statistic, 3)
+mantel_p <- edna_mantel$signif
+
+# Format label
+mantel_label <- paste0(
+  "Mantel R = ", mantel_r,
+  ", p-value = ", format.pval(mantel_p, digits = 3, eps = 0.001)
+)
+
+# Plot
 edna_dissimilarity_distance <- ggplot(matrix.dist) +
-  geom_jitter( aes(x,y), shape = 21, size = 3, fill = "#8fc7a0") +
-  labs(x = "Distance (km)", 
-       y = "Dissimilarity (Jaccard)") +
-  geom_smooth( aes(x,y), method = "glm") +
+  geom_jitter(aes(x, y), shape = 21, size = 3, fill = "#8fc7a0") +
+  geom_smooth(aes(x, y), method = "glm") +
+  annotate(
+    "text",
+    x = Inf, y = Inf,
+    label = mantel_label,
+    hjust = 1.1, vjust = 1.5,
+    size = 4
+  ) +
+  labs(
+    x = "Distance (km)",
+    y = "Dissimilarity (Jaccard)"
+  ) +
   theme_classic()
 
 edna_dissimilarity_distance
@@ -1649,7 +2513,7 @@ edna_dissimilarity_distance
 
 Export edna_dissimilarity_distance
 
-```{r Export edna_dissimilarity_distance}
+```{r Export edna_dissimilarity_distance, eval = F}
 ggsave("eDNA_dissimil_distance.tiff", 
        plot = edna_dissimilarity_distance,
        units="in", width=6, height=4, dpi=300, compression = 'lzw',
